@@ -271,7 +271,9 @@ function createSwordsmanVideoWrapper(filename, index) {
   const muteStorageKey = isFirst ? 'swordsman_muted' : `swordsman_muted_${index + 1}`;
 
   const wrapper = document.createElement('div');
-  wrapper.className = 'video-frame-wrapper fade-slide-up-in';
+  wrapper.className = isFirst
+    ? 'video-frame-wrapper fade-slide-up-in'
+    : 'video-frame-wrapper video-two-wrapper fade-slide-up-in';
   if (!isFirst) {
     wrapper.style.animationDelay = `${index * 0.1}s`;
   }
