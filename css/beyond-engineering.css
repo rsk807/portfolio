@@ -505,7 +505,7 @@
 /* Swordsmanship video */
 .videos-container {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: 1fr;
   gap: var(--space-lg);
   margin-top: var(--space-lg);
   margin-bottom: var(--space-xl);

@@ -253,19 +253,28 @@ function lazyLoadMusicCards() {
 }
 
 /**
- * Dynamically mounts/creates the Swordsman Katana video element when BE-04 expands
+ * Tracks active IntersectionObservers for Swordsman video elements so they can be disconnected on collapse
  */
-function mountSwordsmanVideo() {
-  const container = document.getElementById('videos-container');
-  if (!container || !window.BEYOND_ASSETS || !BEYOND_ASSETS.videos || BEYOND_ASSETS.videos.length === 0) return;
+const swordsmanObservers = [];
 
-  // Clear previous content
-  container.innerHTML = '';
-
-  const filename = BEYOND_ASSETS.videos[0];
+/**
+ * Creates an independent Swordsman video frame wrapper with its own HTML5 player, controls, and observer
+ * @param {string} filename - Video filename inside field_notes/Swordsman_Sushant/
+ * @param {number} index - Zero-based video index
+ * @returns {HTMLElement}
+ */
+function createSwordsmanVideoWrapper(filename, index) {
   const src = `field_notes/Swordsman_Sushant/${filename}`;
+  const isFirst = index === 0;
+  const frameLabel = isFirst ? 'SWORDSMAN DRILLS // SEC-BE-04' : `SWORDSMAN DRILLS // VIDEO 0${index + 1}`;
+  const diagramRef = isFirst ? 'DIAGRAM REF: SK-BE-04' : `DIAGRAM REF: SK-BE-04-0${index + 1}`;
+  const muteStorageKey = isFirst ? 'swordsman_muted' : `swordsman_muted_${index + 1}`;
+
   const wrapper = document.createElement('div');
   wrapper.className = 'video-frame-wrapper fade-slide-up-in';
+  if (!isFirst) {
+    wrapper.style.animationDelay = `${index * 0.1}s`;
+  }
 
   wrapper.innerHTML = `
     <div class="blueprint-video-frame protected-asset">
@@ -282,15 +291,13 @@ function mountSwordsmanVideo() {
         </button>
       </div>
       <div class="blueprint-frame-grid-overlay">
-        <span class="blueprint-frame-label">SWORDSMAN DRILLS // SEC-BE-04</span>
-        <span class="blueprint-stamp">DIAGRAM REF: SK-BE-04</span>
+        <span class="blueprint-frame-label">${frameLabel}</span>
+        <span class="blueprint-stamp">${diagramRef}</span>
       </div>
     </div>
   `;
 
-  container.appendChild(wrapper);
-
-  // Setup control listeners
+  // Setup independent control listeners for this video player
   const video = wrapper.querySelector('.swordsman-video');
   video.draggable = false;
   video.setAttribute('draggable', 'false');
@@ -301,8 +308,8 @@ function mountSwordsmanVideo() {
   const muteBtn = wrapper.querySelector('.mute-btn');
   const fullscreenBtn = wrapper.querySelector('.fullscreen-btn');
 
-  // Mute preference
-  const isMuted = sessionStorage.getItem('swordsman_muted') !== 'false';
+  // Independent mute preference per video
+  const isMuted = sessionStorage.getItem(muteStorageKey) !== 'false';
   video.muted = isMuted;
   updateMuteIcon(muteBtn, isMuted);
 
@@ -318,7 +325,7 @@ function mountSwordsmanVideo() {
     muteBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       video.muted = !video.muted;
-      sessionStorage.setItem('swordsman_muted', video.muted ? 'true' : 'false');
+      sessionStorage.setItem(muteStorageKey, video.muted ? 'true' : 'false');
       updateMuteIcon(muteBtn, video.muted);
     });
   }
@@ -341,7 +348,7 @@ function mountSwordsmanVideo() {
     playPauseBtn.innerHTML = `<svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>`;
   });
 
-  // Visbility trigger via IntersectionObserver
+  // Independent visibility trigger via IntersectionObserver
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
@@ -356,21 +363,45 @@ function mountSwordsmanVideo() {
   }, { threshold: 0.25 });
 
   observer.observe(video);
+  swordsmanObservers.push(observer);
+
+  return wrapper;
+}
+
+/**
+ * Dynamically mounts/creates the Swordsman Katana video elements when BE-04 expands
+ */
+function mountSwordsmanVideo() {
+  const container = document.getElementById('videos-container');
+  if (!container || !window.BEYOND_ASSETS || !BEYOND_ASSETS.videos || BEYOND_ASSETS.videos.length === 0) return;
+
+  // Clear previous content and observers
+  destroySwordsmanVideo();
+
+  BEYOND_ASSETS.videos.forEach((filename, index) => {
+    const wrapper = createSwordsmanVideoWrapper(filename, index);
+    container.appendChild(wrapper);
+  });
 }
 
 /**
  * Destroys/clears Swordsman video player resources on collapse to save bandwidth/processing
  */
 function destroySwordsmanVideo() {
+  while (swordsmanObservers.length > 0) {
+    const obs = swordsmanObservers.pop();
+    obs.disconnect();
+  }
+
   const container = document.getElementById('videos-container');
   if (!container) return;
 
-  const video = container.querySelector('.swordsman-video');
-  if (video) {
+  const videos = container.querySelectorAll('.swordsman-video');
+  videos.forEach((video) => {
     video.pause();
     video.src = '';
     video.load(); // Flush buffers
-  }
+  });
   container.innerHTML = '';
 }
 

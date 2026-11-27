@@ -18,7 +18,8 @@ const BEYOND_ASSETS = {
     "sculpture_04.jpeg"
   ],
   videos: [
-    "swordsman_drill.mp4"
+    "swordsman_drill.mp4",
+    "swordsman_drill_02.mp4"
   ]
 };
 
